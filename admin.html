@@ -1,0 +1,49 @@
+<h2>后台</h2>
+
+<table border="1">
+<tbody id="list"></tbody>
+</table>
+
+<script>
+async function load(){
+  const res=await fetch("/api/getTasks");
+  const data=await res.json();
+
+  const list=document.getElementById("list");
+  list.innerHTML="";
+
+  data.forEach(t=>{
+    const tr=document.createElement("tr");
+
+    tr.innerHTML=`
+      <td>${t.user}</td>
+      <td><a href=" " target="_blank">打开</a ></td>
+      <td>${t.type}</td>
+      <td>${t.price}</td>
+      <td>${t.jp}</td>
+      <td>${t.status}</td>
+      <td>
+        <button onclick="copy('${t.jp}')">复制</button>
+        <button onclick="done(${t.id})">已发送</button>
+      </td>
+    `;
+
+    list.appendChild(tr);
+  });
+}
+
+function copy(text){
+  navigator.clipboard.writeText(text);
+}
+
+async function done(id){
+  await fetch("/api/updateTask",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({id})
+  });
+  load();
+}
+
+load();
+</script>

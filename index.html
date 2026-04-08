@@ -1,0 +1,84 @@
+<h2>代留言系统</h2>
+
+<input id="user" placeholder="联系方式"><br><br>
+<input id="link" placeholder="商品链接 / ID / 标题"><br><br>
+
+<select id="type">
+  <option value="基础留言">基础留言 ¥0.8</option>
+  <option value="中级留言">中级留言 ¥1.8</option>
+  <option value="高级留言">高级留言 ¥4.7</option>
+</select><br><br>
+
+<select id="mode">
+  <option value="template">固定话术</option>
+  <option value="auto">自动翻译</option>
+  <option value="custom">自己写日文</option>
+</select><br><br>
+
+<select id="template">
+  <option value="値下げ可能でしょうか？🙇‍♀️">议价</option>
+  <option value="商品の状態を教えていただけますか？🙇‍♀️">商品状态</option>
+  <option value="まとめて購入可能でしょうか？🙇‍♀️">合单</option>
+  <option value="バラ売り可能でしょうか？🙇‍♀️">拆卖</option>
+</select><br><br>
+
+<textarea id="text" placeholder="输入中文（自动翻译用）"></textarea><br><br>
+<textarea id="custom_jp" placeholder="输入日文（自定义用）"></textarea><br><br>
+
+<button onclick="submit()">提交</button>
+
+<script>
+function getPrice(type){
+  if(type==="基础留言") return 0.8;
+  if(type==="中级留言") return 1.8;
+  if(type==="高级留言") return 4.7;
+}
+
+function parseLink(input){
+  if(input.includes("mercari.com")) return input;
+  if(input.startsWith("m")) return "https://jp.mercari.com/item/" + input;
+  return input;
+}
+
+async function submit(){
+  const user=document.getElementById("user").value;
+  const link=parseLink(document.getElementById("link").value);
+  const type=document.getElementById("type").value;
+  const mode=document.getElementById("mode").value;
+
+  let jp="";
+
+  if(mode==="template"){
+    jp=document.getElementById("template").value;
+  }
+
+  if(mode==="auto"){
+    const text=document.getElementById("text").value;
+
+    const res=await fetch("/api/translate",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({text, type})
+    });
+
+    const data=await res.json();
+    jp=data.result;
+  }
+
+  if(mode==="custom"){
+    jp=document.getElementById("custom_jp").value;
+  }
+
+  const price=getPrice(type);
+
+  await fetch("/api/addTask",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      user, link, jp, price, type
+    })
+  });
+
+  alert("提交成功！");
+}
+</script>
